@@ -1,0 +1,11 @@
+:root{--deep:#06304a;--teal:#12a5a5;--aqua:#7ee0d0;--sand:#f6efe4}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(#e8fbf7,var(--sand));color:var(--deep)}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}h1{margin:0 0 12px}
+form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:200px;padding:12px;border-radius:14px;border:1px solid #9bc}
+button{padding:12px 16px;border-radius:14px;border:0;background:var(--deep);color:#fff;cursor:pointer}
+.card{background:#fff;border-radius:22px;padding:18px;margin-top:16px;box-shadow:0 6px 24px #06304a14}
+.hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.score{font-size:84px;font-weight:800;line-height:1}
+.mascot{width:150px}.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #0001}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--aqua);font-size:13px}.small{font-size:13px;opacity:.75}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}

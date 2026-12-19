@@ -11,17 +11,19 @@ export type Confidence = "HIGH" | "MEDIUM" | "LOW";
 
 type Curve = [number, number][]; // [value, score], linear interpolation, clamped
 export const CONFIG = {
-  weights: { waveHeight: 0.3, wind: 0.2, current: 0.2, wavePeriod: 0.1, weather: 0.1, waterTemp: 0.1 } as Record<FactorKey, number>,
+  weights: { waveHeight: 0.25, wind: 0.15, current: 0.15, wavePeriod: 0.1, weather: 0.1, waterTemp: 0.25 } as Record<FactorKey, number>,
   curves: {
     waveHeight: [[0.3, 100], [0.6, 75], [1.0, 40], [1.5, 10], [2.0, 0]] as Curve, // m
     wind: [[10, 100], [20, 75], [30, 40], [40, 10], [50, 0]] as Curve,           // km/h
     current: [[0.1, 100], [0.3, 70], [0.5, 30], [0.8, 0]] as Curve,              // m/s
     steepness: [[0.01, 100], [0.03, 60], [0.05, 20], [0.07, 0]] as Curve,         // H/(1.56 T^2)
-    waterTemp: [[14, 20], [18, 60], [22, 90], [24, 100]] as Curve,               // °C, comfort only
+    waterTemp: [[8, 0], [12, 15], [16, 45], [19, 70], [22, 90], [25, 100]] as Curve, // °C
   },
   categories: [[90, "Perfect"], [75, "Great"], [60, "Good"], [40, "Not ideal"], [20, "Poor"], [0, "Unsuitable"]] as [number, Category][],
   minAvailableWeight: 0.5,
-  caps: { missingCurrent: 70, hazardousFactor: 39, thunderstorm: 19 },
+  // Cold water gates the score: below each temperature the overall score cannot exceed the cap.
+  coldCaps: [[10, 25], [14, 39], [17, 59]] as [number, number][],
+  caps: { missingWaterTemp: 74, missingCurrent: 70, hazardousFactor: 39, thunderstorm: 19 },
   hazardFactorBelow: 10,
 };
 
@@ -84,6 +86,11 @@ export function scoreConditions(c: Conditions, opts: { dataAgeHours?: number } =
   // Conservative caps: absence of current data is NOT evidence of weak currents.
   const caps: string[] = []; let score = raw;
   const cap = (limit: number, why: string) => { if (score > limit) { score = limit; } caps.push(why); };
+  if (missing.includes("waterTemp")) cap(CONFIG.caps.missingWaterTemp, "Water temperature unavailable: score capped");
+  if (ok(c.waterTempC)) {
+    const cold = CONFIG.coldCaps.find(([t]) => c.waterTempC! < t);
+    if (cold) cap(cold[1], `Cold water (${c.waterTempC.toFixed(0)} °C): score capped, wetsuit or no snorkeling`);
+  }
   if (missing.includes("current")) cap(CONFIG.caps.missingCurrent, "Current data unavailable: score capped");
   if (["waveHeight", "wind", "current"].some((k) => (factorScores[k as FactorKey] ?? 100) < CONFIG.hazardFactorBelow))
     cap(CONFIG.caps.hazardousFactor, "A hazardous factor caps the score");

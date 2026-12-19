@@ -3,6 +3,7 @@ import { useState } from "react";
 import { geocode, fetchForecast, Place, Forecast } from "@/lib/api/openmeteo";
 import { scoreConditions, FactorKey } from "@/lib/scoring/snorkelingScore";
 import { bestWindow, dailyForecast } from "@/lib/scoring/forecast";
+import { Extras } from "@/components/Extras";
 import { Mascot, MASCOT_TEXT } from "@/components/Mascot";
 
 const LABEL: Record<FactorKey, string> = { waveHeight: "Wave height", wind: "Wind", current: "Current (modeled)", wavePeriod: "Wave period / steepness", weather: "Weather", waterTemp: "Water temperature" };
@@ -28,7 +29,9 @@ export default function Home() {
       () => { setErr("Location permission denied. Search for a place instead."); setState("error"); });
   }
 
-  const now = f ? f.hours[Math.min(new Date().getHours(), f.hours.length - 1)] : null;
+  // current hour in the LOCATION's timezone, not the device's
+  const localNow = f ? new Date().toLocaleString("sv-SE", { timeZone: f.timezone }).slice(0, 13).replace(" ", "T") : "";
+  const now = f ? (f.hours.find((h) => h.time.startsWith(localNow)) ?? f.hours[0]) : null;
   const today = f ? f.hours.filter((h) => h.time.slice(0, 10) === f.hours[0].time.slice(0, 10)) : [];
   const r = now ? scoreConditions(now.conditions) : null;
   const win = f ? bestWindow(today) : null;
@@ -66,6 +69,7 @@ export default function Home() {
             {f.marineMissing && <p className="small">Marine data unavailable for this point (possibly inland).</p>}
             <p className="small">Source: Open-Meteo, {f.kind}. Updated {new Date(f.fetchedAt).toLocaleTimeString()}. Marine grids may describe open water, not this exact bay.</p>
           </div>
+          <Extras lat={place.lat} lon={place.lon} />
           <div className="card"><h2>Next 3 days</h2><div className="days">
             {dailyForecast(f.hours).map((d) => (
               <div key={d.date}><b>{d.date}</b><div>{d.score ?? "–"} {d.category}</div>

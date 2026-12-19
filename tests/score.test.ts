@@ -18,9 +18,18 @@ describe("scoring", () => {
     const r = scoreConditions({ ...calm, currentMs: null });
     expect(r.missing).toContain("current"); expect(r.score!).toBeLessThanOrEqual(CONFIG.caps.missingCurrent); expect(r.confidence).not.toBe("HIGH");
   });
-  it("renormalizes weights over available factors", () => {
+  it("renormalizes weights over available factors (raw contributions sum to 100 for perfect inputs)", () => {
     const r = scoreConditions({ waveHeightM: 0.2, windKmh: 8, currentMs: 0.05 });
-    expect(Object.values(r.contributions).reduce((a, b) => a + b!, 0)).toBeCloseTo(100 * 0 + r.score!, 0);
+    expect(Object.values(r.contributions).reduce((a, b) => a + b!, 0)).toBeCloseTo(100, 5);
+  });
+  it("cold water cannot be Perfect (Sopot in winter)", () => {
+    const r = scoreConditions({ ...calm, waterTempC: 4 });
+    expect(r.score!).toBeLessThanOrEqual(25); expect(r.category).toBe("Poor");
+    expect(scoreConditions({ ...calm, waterTempC: 12 }).score!).toBeLessThanOrEqual(39);
+    expect(scoreConditions({ ...calm, waterTempC: 16 }).score!).toBeLessThanOrEqual(59);
+  });
+  it("missing water temperature is capped, not assumed warm", () => {
+    expect(scoreConditions({ ...calm, waterTempC: null }).score!).toBeLessThanOrEqual(74);
   });
   it("returns unavailable, never a number, with insufficient data", () => {
     const r = scoreConditions({ waterTempC: 22 }); expect(r.available).toBe(false); expect(r.score).toBeNull();
